@@ -990,4 +990,64 @@ void MainPanel::sim_tour(const char *dir) {
     setting_panel.sim_tour(dir, tabview);
   });
 }
+// GUPPY_SIM_LIVE=<dir> (Run 23, wiki): connected to a mock Moonraker that
+// answers from a printer's read-only API snapshot. Pages fetch their own data;
+// the few states a snapshot of an idle printer cannot hold (objects of a
+// running print, a prompt, a runout) are fed in here, then the settings pages.
+void MainPanel::sim_live_tour(const char *dir, std::function<void()> runout,
+                              std::function<void()> runout_close) {
+  SimSteps steps = {
+    {"L01-home", [this]() {
+      lv_tabview_set_act(tabview, lv_obj_get_index(main_tab), LV_ANIM_OFF);
+      lv_obj_move_foreground(tabview); }},
+    {"L02-print-files", [this]() { print_panel.foreground(); }},
+    {"L04-exclude-object", [this]() {
+      // Synthetic: three objects of a print (the idle printer has none).
+      auto sq = [](double x, double y) {
+        return json::array({{x - 10, y - 10}, {x + 10, y - 10}, {x + 10, y + 10}, {x - 10, y + 10}});
+      };
+      json eo = {{"objects", json::array({
+                   {{"name", "CUBE_1"}, {"center", {80, 110}}, {"polygon", sq(80, 110)}},
+                   {{"name", "CUBE_2"}, {"center", {110, 110}}, {"polygon", sq(110, 110)}},
+                   {{"name", "CUBE_3"}, {"center", {140, 110}}, {"polygon", sq(140, 110)}}})},
+                 {"excluded_objects", json::array({"CUBE_3"})},
+                 {"current_object", "CUBE_1"}};
+      json j = {{"params", json::array({{{"exclude_object", eo}}})}};
+      State::get_instance()->consume(j);
+      print_status_panel.sim_exclude().foreground(); }},
+    {"L05-prompt-m600", [this]() {
+      // The real lines NebulaOS's M600 macro sends (etc/nebulaos/klipper/filament.cfg).
+      const char *lines[] = {
+        "// action:prompt_begin M600 - Filament Change - LOAD Filament",
+        "// action:prompt_text Filament unloaded. Replace Filament, click LOAD, remove purged material and click RESUME when ready to continue print.",
+        "// action:prompt_text  ",
+        "// action:prompt_button LOAD Filament|_NEBULAOS_FC_LOAD|secondary",
+        "// action:prompt_button PURGE MORE Filament|_NEBULAOS_FC_PURGE|secondary",
+        "// action:prompt_text  ",
+        "// action:prompt_footer_button CANCEL PRINT|_NEBULAOS_FC_CANCEL|error",
+        "// action:prompt_footer_button IGNORE|RESPOND TYPE=command MSG=action:prompt_end|warning",
+        "// action:prompt_footer_button RESUME|_NEBULAOS_FC_RESUME|primary",
+        "// action:prompt_show"};
+      lv_lock.unlock();
+      for (const char *l : lines) {
+        json j = {{"params", json::array({l})}};
+        prompt_panel.consume(j);
+      }
+      lv_lock.lock(); }},
+    {"L06-filament-runout", [this, runout]() {
+      lv_lock.unlock();
+      json j = {{"params", json::array({"// action:prompt_end"})}};
+      prompt_panel.consume(j);
+      lv_lock.lock();
+      lv_obj_move_foreground(tabview);
+      runout(); }},
+  };
+  sim_run_tour(dir, std::move(steps), [this, dir, runout_close]() {
+    runout_close();
+    SettingsUi::dismiss_confirms();
+    lv_tabview_set_act(tabview, lv_obj_get_index(setting_tab), LV_ANIM_OFF);
+    // _Exit: with a live websocket, exit()'s destructors wait on its thread.
+    setting_panel.sim_live_tour(dir, []() { fflush(NULL); std::_Exit(0); });
+  }, 2500);
+}
 #endif

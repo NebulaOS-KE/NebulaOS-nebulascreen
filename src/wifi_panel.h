@@ -29,6 +29,8 @@ public:
   void handle_back_btn(lv_event_t *event);
 #ifdef SIMULATOR
   void sim_fill();
+  StaticIpPanel &sim_static_ip() { return static_ip_panel; }
+  NetworkDetailPanel &sim_network_detail() { return network_detail_panel; }
 #endif
   void confirm_remove_network(const std::string &ssid, const std::string &nid);
   void handle_kb_input(lv_event_t *e);

@@ -44,7 +44,7 @@ NotificationManager::NotificationManager(KWebSocketClient &websocket_client, std
   // no printer in the sim - periodically re-show a demo of each severity so the
   // overlay can be inspected. (The info toast auto-dismisses; this re-adds it.)
   // Not during the settings screenshot tour (GUPPY_SIM_SHOTS).
-  if (getenv("GUPPY_SIM_SHOTS") == NULL) {
+  if (getenv("GUPPY_SIM_SHOTS") == NULL && getenv("GUPPY_SIM_LIVE") == NULL) {
     lv_timer_create([](lv_timer_t *t) {
       ((NotificationManager *)t->user_data)->sim_demo();
     }, 6000, this);

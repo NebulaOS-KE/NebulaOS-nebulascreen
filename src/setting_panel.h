@@ -21,7 +21,8 @@
 #include <vector>
 // Screenshot tours (GUPPY_SIM_SHOTS): named steps, one screenshot each.
 using SimSteps = std::vector<std::pair<std::string, std::function<void()>>>;
-void sim_run_tour(const std::string &dir, SimSteps steps, std::function<void()> done);
+void sim_run_tour(const std::string &dir, SimSteps steps, std::function<void()> done,
+                  unsigned period_ms = 600);
 #endif
 
 // Settings home (S1, 2026-10-11): six tiles, each opening one page -
@@ -45,6 +46,9 @@ class SettingPanel {
   // Screenshot tour of every settings page (GUPPY_SIM_SHOTS=<dir>); exits
   // the simulator when done. `home` is what to raise for the home screenshot.
   void sim_tour(const char *dir, lv_obj_t *home);
+  // GUPPY_SIM_LIVE=<dir>: the settings pages against a (mock) Moonraker,
+  // each page fetching its own data as on a printer; then `done`.
+  void sim_live_tour(const char *dir, std::function<void()> done);
 #endif
 
  private:

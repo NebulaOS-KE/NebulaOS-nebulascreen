@@ -42,6 +42,7 @@ class FilamentRunoutPanel : public NotifyConsumer {
 
 #ifdef SIMULATOR
   void sim_show() { show(); }
+  void sim_close() { close(); }
 #endif
 
  private:

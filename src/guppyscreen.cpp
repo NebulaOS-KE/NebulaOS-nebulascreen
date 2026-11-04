@@ -168,8 +168,14 @@ GuppyScreen *GuppyScreen::init(std::function<void(lv_color_t, lv_color_t)> hal_i
 
 #ifdef SIMULATOR
     /* Don't actually connect in simulator mode - the failing connect's
-     * disconnected callback re-shows the init overlay over the mock data. */
-    spdlog::info("simulator mode - skipping printer websocket connection to {}", ws_url);
+     * disconnected callback re-shows the init overlay over the mock data -
+     * unless GUPPY_SIM_LIVE asks for a (mock) Moonraker. */
+    if (getenv("GUPPY_SIM_LIVE") != NULL) {
+      spdlog::info("simulator live mode - connecting to {}", ws_url);
+      gs->connect_ws(ws_url);
+    } else {
+      spdlog::info("simulator mode - skipping printer websocket connection to {}", ws_url);
+    }
 #else
     spdlog::info("connecting to printer at {}", ws_url);
     gs->connect_ws(ws_url);
@@ -211,10 +217,23 @@ GuppyScreen *GuppyScreen::init(std::function<void(lv_color_t, lv_color_t)> hal_i
 #endif // OS_ANDROID
 
 #ifdef SIMULATOR
-  /* No Moonraker in simulator mode - hide the init overlay and fabricate
-   * sensor data so the home panel renders something visible. */
-  gs->init_panel.sim_hide();
-  gs->main_panel.sim_setup_mock_data();
+  if (const char *live = getenv("GUPPY_SIM_LIVE")) {
+    /* GUPPY_SIM_LIVE=<dir>: real data from the connected Moonraker; the tour
+     * starts once the connect flow has had time to finish. */
+    static std::string live_dir = live;
+    lv_timer_create([](lv_timer_t *t) {
+      lv_timer_del(t);
+      GuppyScreen *g = GuppyScreen::get();
+      g->main_panel.sim_live_tour(live_dir.c_str(),
+                                  [g]() { g->filament_runout_panel.sim_show(); },
+                                  [g]() { g->filament_runout_panel.sim_close(); });
+    }, 8000, NULL);
+  } else {
+    /* No Moonraker in simulator mode - hide the init overlay and fabricate
+     * sensor data so the home panel renders something visible. */
+    gs->init_panel.sim_hide();
+    gs->main_panel.sim_setup_mock_data();
+  }
 #endif
 
   return gs;

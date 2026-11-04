@@ -50,6 +50,10 @@ class MainPanel : public NotifyConsumer {
   // GUPPY_SIM_SHOTS=<dir>: screenshots of the main pages and every guided
   // calibration step, then the settings tour (G94).
   void sim_tour(const char *dir);
+  // GUPPY_SIM_LIVE=<dir>: screenshots against a (mock) Moonraker, then the
+  // settings pages; `runout` shows the filament runout dialog.
+  void sim_live_tour(const char *dir, std::function<void()> runout,
+                     std::function<void()> runout_close);
 #endif
   void handle_homing_cb(lv_event_t *event);
   void handle_extrude_cb(lv_event_t *event);

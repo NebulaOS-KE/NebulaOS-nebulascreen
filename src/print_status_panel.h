@@ -61,6 +61,7 @@ class PrintStatusPanel : public NotifyConsumer {
   // visually verified without a Moonraker connection.
   void sim_setup_mock_data();
   void sim_thumb();
+  ExcludeObjectPanel &sim_exclude() { return exclude_object_panel; }
 #endif
 
  private:

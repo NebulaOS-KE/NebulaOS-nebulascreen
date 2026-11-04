@@ -27,6 +27,9 @@ class SystemPanel {
 #ifdef SIMULATOR
   void sim_fill();
   void sim_tap_reboot() { confirm_power(true); }
+  StoragePanel &sim_storage() { return storage_panel; }
+  LogsPanel &sim_logs() { return logs_panel; }
+  ReportPanel &sim_report() { return report_panel; }
 #endif
 
   static void _handle_callback(lv_event_t *e) {

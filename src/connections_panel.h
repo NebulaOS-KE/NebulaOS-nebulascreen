@@ -30,6 +30,8 @@ class ConnectionsPanel {
   HostnamePanel &sim_hostname() { return hostname_panel; }
   SpoolmanServerPanel &sim_spoolman() { return spoolman_server_panel; }
   void sim_rename() { lv_event_send(rename_btn, LV_EVENT_CLICKED, NULL); }
+  WifiPanel &sim_wifi_panel() { return wifi_panel; }
+  PrinterSelectPanel &sim_printer_select() { return printer_select_panel; }
 #endif
 
   static void _handle_callback(lv_event_t *e) {

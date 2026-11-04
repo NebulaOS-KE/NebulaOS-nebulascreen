@@ -99,7 +99,8 @@ struct SimTour {
 
 // One step every 600 ms: run it, then save the frame as <dir>/<name>.ppm on the
 // next tick. `done` runs after the last screenshot.
-void sim_run_tour(const std::string &dir, SimSteps steps, std::function<void()> done) {
+void sim_run_tour(const std::string &dir, SimSteps steps, std::function<void()> done,
+                  unsigned period_ms) {
   auto *t = new SimTour();
   t->dir = dir;
   t->steps = std::move(steps);
@@ -120,7 +121,7 @@ void sim_run_tour(const std::string &dir, SimSteps steps, std::function<void()> 
     }
     t->steps[t->next].second();
     t->shoot = true;
-  }, 600, t);
+  }, period_ms, t);
 }
 
 void SettingPanel::sim_tour(const char *dir, lv_obj_t *home) {
@@ -243,5 +244,40 @@ void SettingPanel::sim_tour(const char *dir, lv_obj_t *home) {
     {"43-camera-back-unsaved", [this]() { display_panel.sim_camera().sim_back(); }},
   };
   sim_run_tour(dir, std::move(steps), []() { exit(0); });
+}
+// GUPPY_SIM_LIVE (Run 23, wiki): the settings pages against a mock Moonraker
+// that answers from a printer's read-only API snapshot. Each page fetches its
+// own data, as on a printer; 2.5 s per page leaves room for the replies.
+void SettingPanel::sim_live_tour(const char *dir, std::function<void()> done) {
+  auto close_dialogs = []() { SettingsUi::dismiss_confirms(); };
+  SimSteps steps = {
+    {"L20-connections", [this]() { connections_panel.foreground(); }},
+    {"L21-static-ip", [this]() {
+      connections_panel.sim_wifi_panel().sim_static_ip().foreground("HomeWiFi"); }},
+    {"L22-network-detail", [this]() {
+      // ssid, security and address as the snapshot's wifi/network status
+      // give them; the signal comes from a scan, which the snapshot lacks.
+      connections_panel.sim_wifi_panel().sim_network_detail().foreground(
+        "HomeWiFi", "-", "Secured (WPA/WPA2)", "192.168.1.52"); }},
+    {"L23-printer-select", [this]() {
+      connections_panel.sim_wifi_panel().sim_network_detail().hide();
+      connections_panel.sim_printer_select().foreground(); }},
+    {"L30-system", [this]() { system_panel.foreground(); }},
+    {"L31-storage", [this]() { system_panel.sim_storage().foreground(); }},
+    {"L32-storage-free-up-space", [this]() { system_panel.sim_storage().sim_free_space(); }},
+    {"L33-storage-clean-creality", [this, close_dialogs]() {
+      close_dialogs(); system_panel.sim_storage().sim_cleanup(); }},
+    {"L34-logs", [this, close_dialogs]() { close_dialogs(); system_panel.sim_logs().foreground(); }},
+    {"L35-report", [this]() { system_panel.sim_report().foreground(); }},
+    {"L40-printer", [this]() { printer_panel.foreground(); }},
+    {"L41-mcu", [this]() { printer_panel.sim_mcu().foreground(); }},
+    {"L42-statistics", [this]() { printer_panel.sim_stats().foreground(); }},
+    {"L50-display", [this]() { display_panel.foreground(); }},
+    {"L51-camera", [this]() { display_panel.sim_camera().foreground(); }},
+    {"L60-updates", [this]() { updates_panel.foreground(); }},
+    {"L61-image", [this]() { updates_panel.sim_image().foreground(); }},
+    {"L70-reset", [this]() { reset_panel.foreground(); }},
+  };
+  sim_run_tour(dir, std::move(steps), std::move(done), 2500);
 }
 #endif

@@ -22,6 +22,10 @@ class StoragePanel {
   ~StoragePanel();
 
   void foreground();
+#ifdef SIMULATOR
+  void sim_cleanup() { start_cleanup(); }        // the plan and its confirmation only
+  void sim_free_space() { start_free_space(); }  // the plan and its confirmation only
+#endif
 
   static void _handle_callback(lv_event_t *e) {
     ((StoragePanel *)e->user_data)->handle_callback(e);
