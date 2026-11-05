@@ -1112,6 +1112,17 @@ void MainPanel::sim_live_tour(const char *dir, std::function<void()> runout,
     {"L1B-console-keyboard", [this]() {
       lv_tabview_set_act(tabview, lv_obj_get_index(console_tab), LV_ANIM_OFF);
       lv_obj_move_foreground(tabview); console_panel.sim_focus(); }},
+    {"L1C-bedmesh-3d", [this]() {
+      sim_close_dialogs(); printertune_panel.get_bedmesh_panel().foreground();
+      printertune_panel.get_bedmesh_panel().sim_toggle_view(); }},
+    {"L1D-move", [this]() {
+      printertune_panel.get_bedmesh_panel().sim_toggle_view();
+      lv_tabview_set_act(tabview, lv_obj_get_index(main_tab), LV_ANIM_OFF);
+      lv_obj_move_foreground(tabview); homing_panel.foreground(); }},
+    {"L1E-emergency-stop-confirm", [this]() { homing_panel.sim_estop_prompt(); }},
+    {"L1F-extruder", [this]() { sim_close_dialogs(); extruder_panel.foreground(); }},
+    {"L1G-fans", [this]() { fan_panel.foreground(); }},
+    {"L1H-leds", [this]() { led_panel.foreground(); }},
   };
   sim_run_tour(dir, std::move(steps), [this, dir]() {
     sim_close_dialogs();

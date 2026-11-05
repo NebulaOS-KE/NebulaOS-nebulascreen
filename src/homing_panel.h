@@ -17,6 +17,9 @@ public:
   void consume(json &data);
   lv_obj_t *get_container();
   void foreground();
+#ifdef SIMULATOR
+  void sim_estop_prompt() { emergency_btn.handle_prompt(); }  // the question only
+#endif
   void handle_callback(lv_event_t *event);
   void handle_selector_cb(lv_event_t *event);
   void handle_speed_selector_cb(lv_event_t *event);

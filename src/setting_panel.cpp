@@ -82,6 +82,7 @@ void SettingPanel::handle_callback(lv_event_t *event) {
 #ifdef SIMULATOR
 #include "settings_ui.h"
 #include "utils.h"
+#include "nebulaos_system.h"
 #include "nebulaos_refusal.h"
 #include <cstdlib>
 #include <functional>
@@ -301,6 +302,8 @@ void SettingPanel::sim_live_tour(const char *dir, std::function<void()> done) {
     {"L58-boot-logo-add-from-usb", [this]() { sim_close_dialogs(); display_panel.sim_boot_logo().sim_usb(); }},
     {"L59-camera-defaults-confirm", [this]() {
       sim_close_dialogs(); display_panel.sim_camera().foreground(); display_panel.sim_camera().sim_defaults(); }},
+    {"L59a-camera-manual-exposure-confirm", [this]() {
+      sim_close_dialogs(); display_panel.sim_camera().sim_manual_exposure(); }},
     {"L5A-camera-restart-confirm", [this]() { sim_close_dialogs(); display_panel.sim_camera().sim_restart(); }},
     // Static IP editing (real static config; the typed 300 is fed in and is
     // refused by the page's own check, so nothing is sent)
@@ -337,6 +340,13 @@ void SettingPanel::sim_live_tour(const char *dir, std::function<void()> done) {
       sim_close_dialogs(); connections_panel.foreground();
       connections_panel.sim_spoolman().foreground("http://192.168.1.54:7912"); }},
     {"L2C-spoolman-remove-confirm", [this]() { connections_panel.sim_spoolman().sim_remove(); }},
+    // Fed in: a new server typed in (192.168.1.60 is made up), then Use
+    {"L2D-spoolman-save-confirm", [this]() {
+      sim_close_dialogs(); connections_panel.sim_spoolman().sim_fill("192.168.1.60", "7912");
+      connections_panel.sim_spoolman().sim_save(); }},
+    {"L2E-printer-add-keyboard", [this]() {
+      sim_close_dialogs(); connections_panel.sim_printer_select().foreground();
+      connections_panel.sim_printer_select().sim_focus_name(); }},
     // System, Report, MCU
     {"L36-shutdown-confirm", [this]() {
       sim_close_dialogs(); system_panel.foreground(); system_panel.sim_tap_shutdown(); }},
@@ -385,6 +395,9 @@ void SettingPanel::sim_live_tour(const char *dir, std::function<void()> done) {
     {"L72-reset-touch-confirm", [this]() { sim_close_dialogs(); reset_panel.sim_tap(1); }},
     {"L73-clean-reset-confirm", [this]() { sim_close_dialogs(); reset_panel.sim_tap(2); }},
     {"L74-swap-slot-confirm", [this]() { sim_close_dialogs(); reset_panel.sim_tap(3); }},
+    // Fed in: the one-time notice after a clean NebulaOS reset (text is the app's)
+    {"L75-after-clean-reset-notice", [this]() {
+      sim_close_dialogs(); SettingsUi::notice(AFTER_RESET_TITLE, AFTER_RESET_TEXT); }},
     // Last: the homing modal keeps its own pointer, so nothing closes it after.
     {"L99-homing-required", [this]() {
       sim_close_dialogs(); printer_panel.foreground();

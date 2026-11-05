@@ -23,6 +23,8 @@ class CameraPanel {
   void sim_fill();
   void sim_edit();
   void sim_back() { lv_event_send(back_tile, LV_EVENT_CLICKED, NULL); }
+  void sim_manual_exposure() {   // the question only: the handler resets the choice until confirmed
+    lv_dropdown_set_selected(exposure_dd, 1); lv_event_send(exposure_dd, LV_EVENT_VALUE_CHANGED, NULL); }
   void sim_defaults() { lv_event_send(defaults_btn, LV_EVENT_CLICKED, NULL); }  // confirmation only
   void sim_restart() { lv_event_send(reset_btn, LV_EVENT_CLICKED, NULL); }     // confirmation only
 #endif

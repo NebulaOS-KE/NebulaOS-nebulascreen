@@ -41,6 +41,9 @@ class PrinterSelectPanel {
 		   uint32_t port);
   
   void foreground();
+#ifdef SIMULATOR
+  void sim_focus_name() { lv_obj_add_state(printer_name, LV_STATE_FOCUSED); lv_event_send(printer_name, LV_EVENT_FOCUSED, NULL); }
+#endif
 
  private:
   lv_obj_t *cont;

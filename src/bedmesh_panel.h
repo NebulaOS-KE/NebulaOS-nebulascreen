@@ -18,6 +18,7 @@ class BedMeshPanel : public NotifyConsumer {
   void consume(json &j);
   void foreground();
 #ifdef SIMULATOR
+  void sim_toggle_view() { lv_event_send(toggle_view_btn.get_container(), LV_EVENT_CLICKED, NULL); }
   void sim_save_prompt() { lv_event_send(save_btn.get_container(), LV_EVENT_CLICKED, NULL); }  // the name prompt only
 #endif
   void refresh_views_with_lock(json &);
