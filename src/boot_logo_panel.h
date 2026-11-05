@@ -21,6 +21,17 @@ class BootLogoPanel {
   ~BootLogoPanel();
 
   void foreground();
+#ifdef SIMULATOR
+  void sim_select(int idx) { lv_dropdown_set_selected(logo_dd, idx); show_preview(); }
+  void sim_open_list() { lv_dropdown_open(logo_dd); }
+  void sim_close_list() { lv_dropdown_close(logo_dd); }
+  void sim_apply() { apply(); }                 // the confirmation only
+  void sim_usb() { add_from_usb(); }            // reads the image list, no write
+  void sim_delete() { delete_selected(); }      // the confirmation only
+  bool sim_can_delete() { return !lv_obj_has_state(delete_btn, LV_STATE_DISABLED); }
+  bool sim_can_restore() { return !lv_obj_has_state(restore_btn, LV_STATE_DISABLED); }
+  void sim_restore() { lv_event_send(restore_btn, LV_EVENT_CLICKED, NULL); }  // confirmation only
+#endif
 
   static void _handle_callback(lv_event_t *e) {
     ((BootLogoPanel *)e->user_data)->handle_callback(e);

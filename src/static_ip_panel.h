@@ -20,6 +20,13 @@ public:
   // Shows the panel (ssid is only the network it was opened from) and kicks off a
   // status refresh.
   void foreground(const std::string &ssid);
+#ifdef SIMULATOR
+  void sim_focus(int octet) { lv_obj_add_state(ip_octets[octet], LV_STATE_FOCUSED); lv_event_send(ip_octets[octet], LV_EVENT_FOCUSED, NULL); }
+  void sim_set_octet(int octet, const char *v) { lv_textarea_set_text(ip_octets[octet], v); }
+  void sim_save() { lv_event_send(save_btn, LV_EVENT_CLICKED, NULL); }  // only with an invalid value: validation stops it
+  void sim_revert() { lv_event_send(revert_btn, LV_EVENT_CLICKED, NULL); }  // the confirmation only
+  void sim_hide_kb() { lv_obj_add_flag(kb, LV_OBJ_FLAG_HIDDEN); }
+#endif
 
   void handle_back_btn(lv_event_t *event);
   // DHCP/Manual is a pure view switch now - it only ever changes which

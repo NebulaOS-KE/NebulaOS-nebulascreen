@@ -24,6 +24,8 @@ class SpoolmanServerPanel {
 #ifdef SIMULATOR
   void sim_fill(const char *host, const char *port);
   void sim_none();
+  void sim_save() { lv_event_send(save_btn, LV_EVENT_CLICKED, NULL); }      // confirmation only
+  void sim_remove() { lv_event_send(remove_btn, LV_EVENT_CLICKED, NULL); }  // confirmation only
 #endif
 
   static void _handle_callback(lv_event_t *e) {

@@ -30,6 +30,7 @@ public:
 #ifdef SIMULATOR
   void sim_fill();
   StaticIpPanel &sim_static_ip() { return static_ip_panel; }
+  void sim_scan(const char *reply) { lv_obj_move_foreground(cont); show_scan(nlohmann::json::parse(reply)); }
   NetworkDetailPanel &sim_network_detail() { return network_detail_panel; }
 #endif
   void confirm_remove_network(const std::string &ssid, const std::string &nid);

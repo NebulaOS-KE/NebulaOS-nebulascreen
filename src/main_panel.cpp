@@ -1041,10 +1041,80 @@ void MainPanel::sim_live_tour(const char *dir, std::function<void()> runout,
       lv_lock.lock();
       lv_obj_move_foreground(tabview);
       runout(); }},
+    // Round 2. Fed in: a print in progress (the app's own sim print data).
+    {"L07-print-cancel-confirm", [this, runout_close]() {
+      runout_close();
+      // Fed in: one of ke-dev's real files, 20 % in, heaters at target.
+      json mock = {{"params", {{
+        {"print_stats", {{"filename", "3dbenchy_PLA_46m54s.gcode"}, {"state", "printing"},
+                         {"print_duration", 600.0}, {"filament_used", 1234.5}}},
+        {"virtual_sdcard", {{"progress", 0.20}}},
+        {"extruder", {{"temperature", 220}, {"target", 220}}},
+        {"heater_bed", {{"temperature", 65}, {"target", 65}}}}}}};
+      State::get_instance()->consume(mock);
+      // consume() takes lv_lock, which the LVGL loop holds while this runs
+      lv_lock.unlock();
+      print_status_panel.consume(mock);
+      lv_lock.lock();
+      print_status_panel.foreground();
+      print_status_panel.sim_click_cancel(); }},
+    {"L08-exclude-object-confirm", [this]() {
+      sim_close_dialogs();
+      print_status_panel.sim_exclude().foreground();
+      print_status_panel.sim_exclude().sim_confirm_exclude("CUBE_2"); }},
+    {"L09-unavailable-while-printing", [this]() {
+      sim_close_dialogs();
+      lv_obj_move_foreground(tabview);
+      KUtils::notify_locked(); }},
+    {"L10-plr-resume-offer", [this]() {
+      sim_close_dialogs();
+      // Fed in: a power-loss record for one of ke-dev's real files.
+      json st = {{"print_stats", {{"state", "standby"}}},
+                 {"nebulaos_power_loss_recovery", {{"state", "RECOVERY_AVAILABLE"},
+                   {"resume_mode", "physical"}, {"last_error", ""}, {"resume_in_progress", false},
+                   {"recovery", {{"file", "3dbenchy_PLA_46m54s.gcode"}, {"progress", 0.42},
+                                 {"reason", ""}}}}}};
+      json j = {{"params", json::array({st})}};
+      State::get_instance()->consume(j);
+      printertune_panel.get_power_panel().sim_offer_resume(); }},
+    {"L11-pid-confirm-bed", [this]() {
+      sim_close_dialogs();
+      printertune_panel.sim_calibration().sim_pid().foreground();
+      printertune_panel.sim_calibration().sim_pid().sim_confirm(true); }},
+    {"L12-pid-confirm-hotend", [this]() {
+      sim_close_dialogs();
+      printertune_panel.sim_calibration().sim_pid().sim_confirm(false); }},
+    {"L13-auto-calibrate-start-confirm", [this]() {
+      sim_close_dialogs();
+      auto &g = printertune_panel.sim_calibration().sim_guided(CalFlow::AUTO_CALIBRATE);
+      g.foreground(); g.sim_confirm_start(); }},
+    {"L14-bed-tram-start-confirm", [this]() {
+      sim_close_dialogs();
+      auto &g = printertune_panel.sim_calibration().sim_guided(CalFlow::BED_TRAM);
+      g.foreground(); g.sim_confirm_start(); }},
+    {"L15-input-shaper-start-confirm", [this]() {
+      sim_close_dialogs();
+      auto &g = printertune_panel.sim_calibration().sim_guided(CalFlow::INPUT_SHAPER);
+      g.foreground(); g.sim_confirm_start(); }},
+    {"L16-tmc-tune", [this]() {
+      sim_close_dialogs();
+      printertune_panel.sim_tmc_tune().foreground(); }},
+    // Real data from the snapshot (the older tour captures used made-up values)
+    {"L17-tune", [this]() {
+      sim_close_dialogs();
+      lv_tabview_set_act(tabview, lv_obj_get_index(printertune_tab), LV_ANIM_OFF);
+      lv_obj_move_foreground(tabview); }},
+    {"L18-bedmesh", [this]() { printertune_panel.sim_tap(0); }},
+    {"L19-bedmesh-save-prompt", [this]() { printertune_panel.get_bedmesh_panel().sim_save_prompt(); }},
+    {"L1A-skew-keypad", [this]() {
+      printertune_panel.get_bedmesh_panel().foreground();
+      printertune_panel.sim_skew().foreground(); printertune_panel.sim_skew().sim_focus(0); }},
+    {"L1B-console-keyboard", [this]() {
+      lv_tabview_set_act(tabview, lv_obj_get_index(console_tab), LV_ANIM_OFF);
+      lv_obj_move_foreground(tabview); console_panel.sim_focus(); }},
   };
-  sim_run_tour(dir, std::move(steps), [this, dir, runout_close]() {
-    runout_close();
-    SettingsUi::dismiss_confirms();
+  sim_run_tour(dir, std::move(steps), [this, dir]() {
+    sim_close_dialogs();
     lv_tabview_set_act(tabview, lv_obj_get_index(setting_tab), LV_ANIM_OFF);
     // _Exit: with a live websocket, exit()'s destructors wait on its thread.
     setting_panel.sim_live_tour(dir, []() { fflush(NULL); std::_Exit(0); });

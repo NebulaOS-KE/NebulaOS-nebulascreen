@@ -1,4 +1,7 @@
 #include "guppyscreen.h"
+#ifdef SIMULATOR
+void sim_screenshot(const char *path);  // main.cpp
+#endif
 #include "nebulascreen_paths.h"
 #include "nebulascreen_fb.h"
 #include "nebulaos_display.h"
@@ -170,7 +173,7 @@ GuppyScreen *GuppyScreen::init(std::function<void(lv_color_t, lv_color_t)> hal_i
     /* Don't actually connect in simulator mode - the failing connect's
      * disconnected callback re-shows the init overlay over the mock data -
      * unless GUPPY_SIM_LIVE asks for a (mock) Moonraker. */
-    if (getenv("GUPPY_SIM_LIVE") != NULL) {
+    if (getenv("GUPPY_SIM_LIVE") != NULL || getenv("GUPPY_SIM_INIT") != NULL) {
       spdlog::info("simulator live mode - connecting to {}", ws_url);
       gs->connect_ws(ws_url);
     } else {
@@ -217,7 +220,17 @@ GuppyScreen *GuppyScreen::init(std::function<void(lv_color_t, lv_color_t)> hal_i
 #endif // OS_ANDROID
 
 #ifdef SIMULATOR
-  if (const char *live = getenv("GUPPY_SIM_LIVE")) {
+  if (const char *init_shot = getenv("GUPPY_SIM_INIT")) {
+    /* GUPPY_SIM_INIT=<file.ppm>: the start-up screen as it is while nothing
+     * answers at the configured Moonraker address; one frame, then exit. */
+    static std::string init_path = init_shot;
+    lv_timer_create([](lv_timer_t *t) {
+      lv_timer_del(t);
+      sim_screenshot(init_path.c_str());
+      fflush(NULL);
+      std::_Exit(0);
+    }, 5000, NULL);
+  } else if (const char *live = getenv("GUPPY_SIM_LIVE")) {
     /* GUPPY_SIM_LIVE=<dir>: real data from the connected Moonraker; the tour
      * starts once the connect flow has had time to finish. */
     static std::string live_dir = live;

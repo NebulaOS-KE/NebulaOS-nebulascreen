@@ -19,6 +19,9 @@ class PowerPanel : public NotifyConsumer {
     void consume(json &j);
     
     void foreground();
+#ifdef SIMULATOR
+    void sim_offer_resume() { offer_resume(); }  // the dialog only
+#endif
     // G80: once after the printer state arrived (InitPanel) - the popup
     // after a power loss does not wait for the next status change.
     void check_recovery();

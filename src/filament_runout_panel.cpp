@@ -42,7 +42,7 @@ FilamentRunoutPanel::FilamentRunoutPanel(KWebSocketClient &websocket_client, std
 #ifdef SIMULATOR
   // no printer in the sim: pop the dialog once so it can be inspected
   // (not during the settings screenshot tour, GUPPY_SIM_SHOTS)
-  if (getenv("GUPPY_SIM_SHOTS") == NULL && getenv("GUPPY_SIM_LIVE") == NULL) {
+  if (getenv("GUPPY_SIM_SHOTS") == NULL && getenv("GUPPY_SIM_LIVE") == NULL && getenv("GUPPY_SIM_INIT") == NULL) {
     lv_timer_t *t = lv_timer_create([](lv_timer_t *tm) {
       ((FilamentRunoutPanel *)tm->user_data)->sim_show();
     }, 3000, this);

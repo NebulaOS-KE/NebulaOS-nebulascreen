@@ -18,6 +18,9 @@ class ReportPanel {
   ~ReportPanel();
 
   void foreground();
+#ifdef SIMULATOR
+  void sim_save() { save_logs(); }  // the confirmation only
+#endif
 
   static void _handle_callback(lv_event_t *e) {
     ((ReportPanel *)e->user_data)->handle_callback(e);

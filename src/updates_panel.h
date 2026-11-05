@@ -25,6 +25,7 @@ class UpdatesPanel {
 #ifdef SIMULATOR
   void sim_fill();
   ImagePanel &sim_image() { return image_panel; }
+  void sim_upgrade(const char *name, const char *label) { upgrade(name, label); }  // confirmation only
 #endif
 
   static void _handle_callback(lv_event_t *e) {

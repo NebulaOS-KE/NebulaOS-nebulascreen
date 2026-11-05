@@ -18,6 +18,9 @@ class ConsolePanel {
 
   lv_obj_t *get_container();
   void foreground();
+#ifdef SIMULATOR
+  void sim_focus() { lv_obj_add_state(input, LV_STATE_FOCUSED); lv_event_send(input, LV_EVENT_FOCUSED, NULL); }
+#endif
   void reset_to_terminal();
 
   // data

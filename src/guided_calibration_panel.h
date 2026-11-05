@@ -26,6 +26,7 @@ class GuidedCalibrationPanel : public NotifyConsumer {
   void consume(json &j);
 #ifdef SIMULATOR
   void sim_keypad() { show_keypad(true); }
+  void sim_confirm_start() { confirm_start(); }  // AUTO_CALIBRATE, BED_TRAM, INPUT_SHAPER: a dialog
   // presses keypad keys like a finger would ('K' = the OK key)
   void sim_type(const char *keys);
   void sim_weigh() { lv_event_send(measure_btn, LV_EVENT_CLICKED, NULL); }

@@ -57,6 +57,7 @@ class PrintStatusPanel : public NotifyConsumer {
 
 #ifdef SIMULATOR
   void sim_click_pause() { lv_event_send(pause_btn.get_container(), LV_EVENT_CLICKED, NULL); }
+  void sim_click_cancel() { lv_event_send(cancel_btn.get_container(), LV_EVENT_CLICKED, NULL); }  // the dialog only
   // Populate fake print state (filename, progress, elapsed) so the panel can be
   // visually verified without a Moonraker connection.
   void sim_setup_mock_data();

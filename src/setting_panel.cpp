@@ -81,6 +81,7 @@ void SettingPanel::handle_callback(lv_event_t *event) {
 
 #ifdef SIMULATOR
 #include "settings_ui.h"
+#include "utils.h"
 #include "nebulaos_refusal.h"
 #include <cstdlib>
 #include <functional>
@@ -277,7 +278,135 @@ void SettingPanel::sim_live_tour(const char *dir, std::function<void()> done) {
     {"L60-updates", [this]() { updates_panel.foreground(); }},
     {"L61-image", [this]() { updates_panel.sim_image().foreground(); }},
     {"L70-reset", [this]() { reset_panel.foreground(); }},
+    // ---- Round 2: sub-pages, dialogs, keypads and results ----
+    // Boot logo page (Display > Boot logo): real images and status. The preview
+    // is a POST (boot_display.preview), which the snapshot cannot answer.
+    {"L52-boot-logo", [this]() {
+      sim_close_dialogs(); display_panel.foreground(); display_panel.sim_boot_logo().foreground(); }},
+    {"L53-boot-logo-list", [this]() { display_panel.sim_boot_logo().sim_open_list(); }},
+    {"L54-boot-logo-other-selected", [this]() {
+      display_panel.sim_boot_logo().sim_close_list(); display_panel.sim_boot_logo().sim_select(1); }},
+    {"L55-boot-logo-apply-confirm", [this]() { display_panel.sim_boot_logo().sim_apply(); }},
+    {"L56-boot-logo-apply-nebulaos-confirm", [this]() {
+      sim_close_dialogs(); display_panel.sim_boot_logo().sim_select(0);
+      display_panel.sim_boot_logo().sim_apply(); }},
+    {"L57-boot-logo-restore-confirm", [this]() {
+      sim_close_dialogs();
+      if (display_panel.sim_boot_logo().sim_can_restore()) display_panel.sim_boot_logo().sim_restore(); }},
+    {"L57a-boot-logo-delete-confirm", [this]() {
+      sim_close_dialogs();
+      auto &b = display_panel.sim_boot_logo();
+      for (int i = 1; i < 40; i++) { b.sim_select(i); if (b.sim_can_delete()) break; }
+      if (b.sim_can_delete()) b.sim_delete(); }},
+    {"L58-boot-logo-add-from-usb", [this]() { sim_close_dialogs(); display_panel.sim_boot_logo().sim_usb(); }},
+    {"L59-camera-defaults-confirm", [this]() {
+      sim_close_dialogs(); display_panel.sim_camera().foreground(); display_panel.sim_camera().sim_defaults(); }},
+    {"L5A-camera-restart-confirm", [this]() { sim_close_dialogs(); display_panel.sim_camera().sim_restart(); }},
+    // Static IP editing (real static config; the typed 300 is fed in and is
+    // refused by the page's own check, so nothing is sent)
+    {"L24-static-ip-keypad", [this]() {
+      sim_close_dialogs(); connections_panel.foreground();
+      connections_panel.sim_wifi_panel().sim_static_ip().foreground("HomeWiFi");
+      connections_panel.sim_wifi_panel().sim_static_ip().sim_focus(3); }},
+    {"L25-static-ip-invalid", [this]() {
+      auto &p = connections_panel.sim_wifi_panel().sim_static_ip();
+      p.sim_set_octet(3, "300"); p.sim_hide_kb(); p.sim_save(); }},
+    {"L26-static-ip-revert-confirm", [this]() {
+      // (foreground() would refresh and hold the page busy for the reply)
+      connections_panel.sim_wifi_panel().sim_static_ip().sim_set_octet(3, "52");
+      connections_panel.sim_wifi_panel().sim_static_ip().sim_revert(); }},
+    // Wi-Fi (fed in: a scan - the two saved networks are the snapshot's,
+    // OtherNetwork and every signal level are made up)
+    {"L27-wifi-list", [this]() {
+      sim_close_dialogs();
+      connections_panel.sim_wifi_panel().sim_scan(R"({"result":{"complete":true,
+        "status":{"state":"COMPLETED","ssid":"HomeWiFi","address":"192.168.1.52"},
+        "networks":[
+          {"ssid":"HomeWiFi","signal":-52,"security":"psk","saved":true,"current":true},
+          {"ssid":"HomeWiFi2","signal":-67,"security":"psk","saved":true,"current":false},
+          {"ssid":"OtherNetwork","signal":-74,"security":"psk","saved":false,"current":false}]}})"); }},
+    {"L28-wifi-forget-confirm", [this]() {
+      connections_panel.sim_wifi_panel().forget_current_network(); }},
+    {"L29-wifi-password", [this]() {
+      sim_close_dialogs();
+      connections_panel.sim_wifi_panel().handle_row_activated("OtherNetwork"); }},
+    {"L2A-wifi-hidden-network", [this]() {
+      connections_panel.sim_wifi_panel().start_hidden_network(); }},
+    // Spoolman server (the configured server is the snapshot's)
+    {"L2B-spoolman-server", [this]() {
+      sim_close_dialogs(); connections_panel.foreground();
+      connections_panel.sim_spoolman().foreground("http://192.168.1.54:7912"); }},
+    {"L2C-spoolman-remove-confirm", [this]() { connections_panel.sim_spoolman().sim_remove(); }},
+    // System, Report, MCU
+    {"L36-shutdown-confirm", [this]() {
+      sim_close_dialogs(); system_panel.foreground(); system_panel.sim_tap_shutdown(); }},
+    {"L37-reboot-confirm", [this]() { sim_close_dialogs(); system_panel.sim_tap_reboot(); }},
+    {"L38-report-save-confirm", [this]() {
+      sim_close_dialogs(); system_panel.sim_report().foreground(); system_panel.sim_report().sim_save(); }},
+    {"L43-mcu-reinstall-confirm", [this]() {
+      sim_close_dialogs(); printer_panel.sim_mcu().foreground(); printer_panel.sim_mcu().sim_reinstall(); }},
+    // Updates (real update_manager state)
+    {"L62-update-klipper-confirm", [this]() {
+      sim_close_dialogs(); updates_panel.foreground(); updates_panel.sim_upgrade("klipper", "Klipper"); }},
+    {"L63-update-all-confirm", [this]() { sim_close_dialogs(); updates_panel.sim_upgrade("", ""); }},
+    // System image online: ke-dev's real last check (its OTA test from 0.9.9)
+    {"L64-online-available", [this]() {
+      sim_close_dialogs(); updates_panel.sim_image().foreground();
+      updates_panel.sim_image().sim_online(R"({"result":{"available":true,"checked_at":1793819185,
+        "img":{"name":"NebulaOS-Ender3V3KE-1.0.0.img","sha256":"24073917bc47017ec4764b847945cb21190ce4e3b56500b487d626087a2c3b9f",
+        "size":148918994,"url":"https://github.com/NebulaOS-KE/NebulaOS/releases/download/v1.0.0/NebulaOS-Ender3V3KE-1.0.0.img"},
+        "notes":null,"result":"AVAILABLE","running_version":"0.9.9",
+        "source_head":"ba98eecbba13f49fd88c0aea5f20f57900463d92","version":"1.0.0"}})"); }},
+    // Derived: the same release record checked by a printer that runs 1.0.0
+    {"L65-online-up-to-date", [this]() {
+      sim_close_dialogs();
+      updates_panel.sim_image().sim_online(R"({"result":{"available":false,"checked_at":1793819185,
+        "result":"UP_TO_DATE","running_version":"1.0.0","version":"1.0.0"}})"); }},
+    // Fed in: download progress and its two endings (texts are the app's and ota.py's)
+    {"L66-download-progress", [this]() {
+      sim_close_dialogs();
+      updates_panel.sim_image().sim_download(R"({"result":{"download":{"state":"running","percent":37,"version":"1.0.0"}}})"); }},
+    {"L67-download-stopped", [this]() {
+      updates_panel.sim_image().sim_download(R"({"result":{"download":{"state":"failed","version":"1.0.0",
+        "error":"INTERRUPTED","message":"The download stopped; start it again."}}})"); }},
+    {"L68-download-done", [this]() {
+      sim_close_dialogs(); updates_panel.sim_image().sim_stop_busy();
+      updates_panel.sim_image().sim_download(R"({"result":{"download":{"state":"running","percent":99,"version":"1.0.0"}}})");
+      updates_panel.sim_image().sim_download(R"({"result":{"download":{"state":"finished","version":"1.0.0"}}})"); }},
+    // ke-dev's real trial result after the OTA test (image-update-last.json)
+    {"L69-image-update-confirmed", [this]() {
+      sim_close_dialogs(); updates_panel.sim_image().sim_stop_busy();
+      auto l = image_last(json::parse(R"({"result":{"last":{"acknowledged":false,"at":1793819720,
+        "file":"ota/NebulaOS-Ender3V3KE-1.0.0.img","from":"A","note":null,"result":"CONFIRMED",
+        "system":"nebulaos","to":"B","version":"1.0.0"}}})"));
+      if (l.show) SettingsUi::notice(l.title.c_str(), l.text.c_str()); }},
+    // Reset confirmations (real slots for the swap)
+    {"L71-reset-gui-confirm", [this]() { sim_close_dialogs(); reset_panel.foreground(); reset_panel.sim_tap(0); }},
+    {"L72-reset-touch-confirm", [this]() { sim_close_dialogs(); reset_panel.sim_tap(1); }},
+    {"L73-clean-reset-confirm", [this]() { sim_close_dialogs(); reset_panel.sim_tap(2); }},
+    {"L74-swap-slot-confirm", [this]() { sim_close_dialogs(); reset_panel.sim_tap(3); }},
+    // Last: the homing modal keeps its own pointer, so nothing closes it after.
+    {"L99-homing-required", [this]() {
+      sim_close_dialogs(); printer_panel.foreground();
+      KUtils::show_homing_prompt(ws); }},
   };
   sim_run_tour(dir, std::move(steps), std::move(done), 2500);
+}
+
+// Every lv_msgbox under `o` (the app's own msgboxes sit on the top layer).
+static void sim_collect_msgboxes(lv_obj_t *o, std::vector<lv_obj_t *> &out) {
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(o); i++) {
+    lv_obj_t *c = lv_obj_get_child(o, i);
+    if (lv_obj_check_type(c, &lv_msgbox_class)) out.push_back(c);
+    else sim_collect_msgboxes(c, out);
+  }
+}
+
+void sim_close_dialogs() {
+  SettingsUi::dismiss_confirms();
+  std::vector<lv_obj_t *> boxes;
+  sim_collect_msgboxes(lv_layer_top(), boxes);
+  sim_collect_msgboxes(lv_scr_act(), boxes);
+  for (lv_obj_t *b : boxes) lv_msgbox_close(b);
 }
 #endif

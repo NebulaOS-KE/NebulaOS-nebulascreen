@@ -31,6 +31,8 @@ class PrinterTunePanel {
   // Metrics, 4 Power, 5 Retraction, 6 Z Offset, 7 Calibration).
   void sim_tap(int tile);
   CalibrationMenuPanel &sim_calibration() { return calibration_menu_panel; }
+  TmcTunePanel &sim_tmc_tune() { return tmc_tune_panel; }
+  SkewCorrectionPanel &sim_skew() { return skew_correction_panel; }
 #endif
 
   static void _handle_callback(lv_event_t *event) {

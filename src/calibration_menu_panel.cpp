@@ -276,6 +276,11 @@ CalibrationMenuPanel::~CalibrationMenuPanel() {
 void CalibrationMenuPanel::init(json &j) {
   State *s = State::get_instance();
   auto kp = s->get_data("/printer_info/klipper_path"_json_pointer);
+#ifdef SIMULATOR
+  // GUPPY_SIM_KLIPPER_PATH: where the simulator finds klippy/extras (the
+  // printer's klipper_path is /opt/klipper, which the PC does not have).
+  if (const char *skp = getenv("GUPPY_SIM_KLIPPER_PATH")) kp = std::string(skp);
+#endif
   if (!kp.is_null()) {
     auto p = fs::path(kp.template get<std::string>()) / "klippy/extras/motor_database.cfg";
     if (fs::exists(p)) {

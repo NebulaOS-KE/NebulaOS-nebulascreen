@@ -19,6 +19,9 @@ class ExcludeObjectPanel : public NotifyConsumer {
   ~ExcludeObjectPanel();
 
   void foreground();
+#ifdef SIMULATOR
+  void sim_confirm_exclude(const std::string &n) { confirm_exclude(n); }  // the dialog only
+#endif
   void consume(json &j);
   void handle_callback(lv_event_t *e);
   void handle_canvas_click(lv_event_t *e);

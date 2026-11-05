@@ -20,6 +20,9 @@ class SkewCorrectionPanel {
   static bool is_enabled();   // [skew_correction] present in printer.cfg
 
   void foreground();
+#ifdef SIMULATOR
+  void sim_focus(int i) { lv_obj_add_state(ta[i], LV_STATE_FOCUSED); lv_event_send(ta[i], LV_EVENT_FOCUSED, NULL); }
+#endif
 
   void handle_callback(lv_event_t *event);
   static void _handle_callback(lv_event_t *e) {

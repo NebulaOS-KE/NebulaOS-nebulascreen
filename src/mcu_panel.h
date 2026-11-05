@@ -29,6 +29,7 @@ class McuPanel {
   void sim_fill();
   void sim_install(size_t index);       // the confirmation for files[index]
   void sim_busy();
+  void sim_reinstall() { lv_event_send(native_btn, LV_EVENT_CLICKED, NULL); }  // confirmation only
   void sim_result(const char *reply_json);
 #endif
 

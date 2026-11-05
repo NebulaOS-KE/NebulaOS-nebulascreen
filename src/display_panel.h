@@ -23,6 +23,7 @@ class DisplayPanel {
 #ifdef SIMULATOR
   void sim_fill();
   CameraPanel &sim_camera() { return camera_panel; }
+  BootLogoPanel &sim_boot_logo() { return boot_logo_panel; }
   void sim_camera_present(bool present) { show_camera_present(present); }
 #endif
 

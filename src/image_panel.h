@@ -32,6 +32,12 @@ class ImagePanel {
   void sim_check(const char *reply_json);   // the confirmation for a check reply
   void sim_progress(const char *status_json);
   void sim_online(const char *check_json);
+  void sim_download(const char *status_json) {
+    downloading = true;
+    if (busy_label == NULL) start_busy("Downloading NebulaOS", "Starting...");
+    show_download(nlohmann::json::parse(status_json));
+  }
+  void sim_stop_busy() { stop_busy(); downloading = false; }
 #endif
 
   static void _handle_callback(lv_event_t *e) {

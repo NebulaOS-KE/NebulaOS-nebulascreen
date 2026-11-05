@@ -26,6 +26,7 @@ class PidCalibrationPanel : public NotifyConsumer {
   void foreground();
   void consume(json &j);
 #ifdef SIMULATOR
+  void sim_confirm(bool bed) { lv_event_send(bed ? bed_btn : hotend_btn, LV_EVENT_CLICKED, NULL); }  // confirmation only
   void sim_running(PidHeater h) { running = true; heater = h; result.clear(); refresh(); }
   void sim_result(const std::string &r) { running = false; result = r; refresh(); }
 #endif

@@ -21,6 +21,8 @@
 #include <vector>
 // Screenshot tours (GUPPY_SIM_SHOTS): named steps, one screenshot each.
 using SimSteps = std::vector<std::pair<std::string, std::function<void()>>>;
+// Closes every dialog the tours open (SettingsUi dialogs and lv_msgboxes).
+void sim_close_dialogs();
 void sim_run_tour(const std::string &dir, SimSteps steps, std::function<void()> done,
                   unsigned period_ms = 600);
 #endif
