@@ -146,6 +146,14 @@ void SettingPanel::sim_tour(const char *dir, lv_obj_t *home) {
     {"14-hostname-confirm", [this]() {
       connections_panel.sim_hostname().sim_type("ke-workshop"); connections_panel.sim_hostname().sim_save(); }},
     {"15-printer", [this, close_dialogs]() { close_dialogs(); printer_panel.foreground(); }},
+    // #37: Settings > Printer > Print start (bed soak off, precise mesh on; then Klipper not ready).
+    {"15a-print-start", [this]() { printer_panel.sim_print_start().sim_state(json::parse(
+      R"({"output_pin Bed_Warp_Stabilisation":{"value":0.0},"output_pin Precise_Bed_Mesh":{"value":1.0},
+          "webhooks":{"state":"ready"}})")); }},
+    {"15b-print-start-not-ready", [this]() { printer_panel.sim_print_start().sim_state(json::parse(
+      R"({"output_pin Bed_Warp_Stabilisation":{"value":1.0},"output_pin Precise_Bed_Mesh":{"value":0.0},
+          "webhooks":{"state":"startup"}})")); }},
+    {"15c-printer-back", [this]() { printer_panel.foreground(); }},
     {"16-mcu", [this]() { printer_panel.sim_mcu().foreground(); printer_panel.sim_mcu().sim_fill(); }},
     {"17-mcu-confirm", [this]() { printer_panel.sim_mcu().sim_install(0); }},
     {"18-mcu-busy", [this, close_dialogs]() { close_dialogs(); printer_panel.sim_mcu().sim_busy(); }},

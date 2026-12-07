@@ -30,7 +30,7 @@ std::string text_of(const std::string &key, bool current, const StartInput &in) 
     snprintf(buf, sizeof(buf), "Bed soak, %d:%02d left", left / 60, left % 60);
     return buf;
   }
-  if (key == "mesh") return "Bed mesh";
+  if (key == "mesh") return in.precise ? "Bed mesh (precise)" : "Bed mesh";
   if (key == "heating_nozzle")
     return current ? temps("Heating nozzle", in.nozzle, in.nozzle_target) : "Heating nozzle";
   return "Purge line";

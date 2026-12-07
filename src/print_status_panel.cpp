@@ -448,6 +448,7 @@ void PrintStatusPanel::consume(json &j) {
     bool changed = false;
     static const auto step_ptr = "/params/0/gcode_macro START_PRINT/step"_json_pointer;
     static const auto soak_ptr = "/params/0/gcode_macro START_PRINT/soak_seconds"_json_pointer;
+    static const auto precise_ptr = "/params/0/gcode_macro START_PRINT/precise_mesh"_json_pointer;
     json st = j.contains(step_ptr) ? j[step_ptr] : json();
     if (st.is_string()) {
       std::string step = st.template get<std::string>();
@@ -457,6 +458,10 @@ void PrintStatusPanel::consume(json &j) {
         soak_seen = std::chrono::steady_clock::now();
       }
       start_in.step = step;
+      changed = true;
+    }
+    if (j.contains(precise_ptr) && j[precise_ptr].is_number()) {
+      start_in.precise = j[precise_ptr].template get<int>() == 1;   // #37
       changed = true;
     }
     if (j.contains(soak_ptr) && j[soak_ptr].is_number()) {

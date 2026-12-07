@@ -120,9 +120,9 @@ wpaclient:
 ## cross-compile: these always build with the plain host g++ regardless of CROSS_COMPILE,
 ## since they're meant to run right here, not on the printer. See tests/minitest.h and
 ## the matching tests/test_*.cpp.
-.PHONY: test test-subscription-baseline-ordering test-config-theme-parse-safety test-plr-status test-nebulaos-display test-nebulaos-network test-nebulaos-macros test-nebulaos-calibration-flow test-nebulaos-calibration-status test-nebulaos-system test-nebulaos-settings test-nebulaos-image test-nebulaos-z-adjust test-nebulaos-refusal test-nebulascreen-fb test-touch-beep-client test-touch-wake-gate test-touch-calibration-check test-print-estimate test-nebulaos-camera test-print-start
+.PHONY: test test-subscription-baseline-ordering test-config-theme-parse-safety test-plr-status test-nebulaos-display test-nebulaos-network test-nebulaos-macros test-nebulaos-calibration-flow test-nebulaos-calibration-status test-nebulaos-system test-nebulaos-settings test-nebulaos-image test-nebulaos-z-adjust test-nebulaos-refusal test-nebulascreen-fb test-touch-beep-client test-touch-wake-gate test-touch-calibration-check test-print-estimate test-nebulaos-camera test-print-start test-print-start-settings
 
-test: test-nebulascreen-paths test-subscription-baseline-ordering test-config-theme-parse-safety test-plr-status test-nebulaos-display test-nebulaos-network test-nebulaos-macros test-nebulaos-calibration-flow test-nebulaos-calibration-status test-nebulaos-system test-nebulaos-settings test-nebulaos-image test-nebulaos-z-adjust test-nebulaos-refusal test-nebulascreen-fb test-touch-beep-client test-touch-wake-gate test-print-estimate test-nebulaos-camera test-skew-gcode
+test: test-nebulascreen-paths test-subscription-baseline-ordering test-config-theme-parse-safety test-plr-status test-nebulaos-display test-nebulaos-network test-nebulaos-macros test-nebulaos-calibration-flow test-nebulaos-calibration-status test-nebulaos-system test-nebulaos-settings test-nebulaos-image test-nebulaos-z-adjust test-nebulaos-refusal test-nebulascreen-fb test-touch-beep-client test-touch-wake-gate test-print-estimate test-nebulaos-camera test-skew-gcode test-print-start test-print-start-settings
 
 # G108: the touch click goes to Klipper's nebulaos_beeper (no hardware access).
 test-touch-beep-client:
@@ -201,6 +201,13 @@ test-print-start:
 		src/print_start.cpp tests/test_print_start.cpp \
 		-o build/test_print_start
 	./build/test_print_start
+
+# #37 (2026-12-07): Settings > Printer > Print start switches (src/print_start_settings.cpp).
+test-print-start-settings: libhv.a
+	g++ -std=c++17 -Wall -Wextra -I./libhv/include -I. \
+		src/print_start_settings.cpp tests/test_print_start_settings.cpp \
+		-o build/test_print_start_settings
+	./build/test_print_start_settings
 
 # Run 21: print progress and time left exactly like Mainsail (src/print_estimate.cpp).
 test-print-estimate: libhv.a

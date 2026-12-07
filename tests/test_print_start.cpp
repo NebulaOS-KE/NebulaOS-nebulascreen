@@ -58,6 +58,16 @@ TEST(PrintStart, soak_stays_listed_after_it) {
   ASSERT_TRUE(rows[5].state == StartStepState::Pending);
 }
 
+TEST(PrintStart, precise_mesh_label) {
+  StartInput in;
+  in.step = "heating_bed";
+  ASSERT_EQ(start_steps(in)[2].text, std::string("Bed mesh"));
+  in.precise = true;
+  ASSERT_EQ(start_steps(in)[2].text, std::string("Bed mesh (precise)"));
+  in.step = "mesh";
+  ASSERT_EQ(start_steps(in)[2].text, std::string("Bed mesh (precise)"));
+}
+
 int main() {
   return minitest::run_all("print_start") > 0 ? 1 : 0;
 }

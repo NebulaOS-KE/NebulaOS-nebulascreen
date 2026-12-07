@@ -30,6 +30,7 @@ PrinterSettingsPanel::PrinterSettingsPanel(KWebSocketClient &c, std::mutex &lock
   , cont(SettingsUi::page("Printer", &body))
   , mcu_panel(c, lock)
   , statistics_panel(c, lock)
+  , print_start_panel(c, lock)
   , back_btn(cont, &back, "Back", &PrinterSettingsPanel::_handle_callback, this)
 {
   lv_obj_t *left = SettingsUi::column(body, 58);
@@ -46,6 +47,18 @@ PrinterSettingsPanel::PrinterSettingsPanel(KWebSocketClient &c, std::mutex &lock
       lv_dropdown_set_selected(temp_dd, idx);
     }
   }
+  // #37: the print start settings (bed soak, precise mesh) on their own page
+  lv_obj_t *ps_row = SettingsUi::row(left, "Print start");
+  print_start_btn = lv_btn_create(ps_row);
+  lv_obj_set_size(print_start_btn, 80, 30);
+  lv_obj_align(print_start_btn, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_t *ps_label = lv_label_create(print_start_btn);
+  lv_label_set_text(ps_label, "Open " LV_SYMBOL_RIGHT);
+  lv_obj_center(ps_label);
+  SettingsUi::style_text_button(print_start_btn);
+  lv_obj_add_event_cb(print_start_btn, &PrinterSettingsPanel::_handle_callback,
+                      LV_EVENT_CLICKED, this);
+
   estop_sw = right_switch(SettingsUi::row(left, "Ask before emergency stop"),
                           config_bool("/prompt_emergency_stop", true));
   invert_y_sw = right_switch(SettingsUi::row(left, "Invert Y arrows"),
@@ -153,6 +166,8 @@ void PrinterSettingsPanel::handle_callback(lv_event_t *e) {
       mcu_panel.foreground();
     } else if (obj == stats_btn) {
       statistics_panel.foreground();
+    } else if (obj == print_start_btn) {
+      print_start_panel.foreground();
     } else if (obj == restart_klipper_btn || obj == restart_mcu_btn) {
       request_restart(obj == restart_mcu_btn ? RestartKind::MCU : RestartKind::KLIPPER);
     }
