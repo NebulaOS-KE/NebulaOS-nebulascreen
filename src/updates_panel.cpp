@@ -35,7 +35,8 @@ UpdatesPanel::UpdatesPanel(KWebSocketClient &c, std::mutex &lock)
   image_label = SettingsUi::hint(left, "");
 
   check_btn = SettingsUi::icon_button(right, &refresh_img, "Check now", &UpdatesPanel::_handle_callback, this);
-  all_btn = SettingsUi::icon_button(right, &update_img, "Update all", &UpdatesPanel::_handle_callback, this);
+  // 1.0.6 (#27, WizardKnight): "Update all" read as "NebulaOS too".
+  all_btn = SettingsUi::icon_button(right, &update_img, "Update all apps", &UpdatesPanel::_handle_callback, this);
   lv_obj_add_state(all_btn, LV_STATE_DISABLED);
   image_btn = SettingsUi::icon_button(right, &sd_img, "System image", &UpdatesPanel::_handle_callback, this);
 
@@ -237,8 +238,8 @@ void UpdatesPanel::upgrade(const std::string &name, const std::string &label) {
     return;
   }
   std::string text = name.empty()
-    ? "Install every available update now? Klipper stops while Klipper or the "
-      "extensions update."
+    ? "Install every available app update now? Klipper stops while Klipper or the "
+      "extensions update.\n\nNebulaOS itself is not part of this: tap System image for that."
     : "Install the " + label + " update now?" +
       (name == "klipper" || name == "nebulaos-klipper-extensions"
          ? " Klipper stops during the update." : "");
@@ -249,9 +250,9 @@ void UpdatesPanel::upgrade(const std::string &name, const std::string &label) {
     text += "\n\nThe NebulaOS package index does not have everything this version needs yet. "
             "The update will probably fail and be undone.";
   }
-  SettingsUi::confirm(name.empty() ? "Update all" : ("Update " + label).c_str(), text.c_str(),
+  SettingsUi::confirm(name.empty() ? "Update all apps" : ("Update " + label).c_str(), text.c_str(),
     "Update", SettingsUi::Tone::Normal, [this, name, label]() {
-      set_busy("Updating " + (name.empty() ? std::string("everything") : label) +
+      set_busy("Updating " + (name.empty() ? std::string("all apps") : label) +
                "... (the screen reconnects if Moonraker restarts)");
       json params = name.empty() ? json::object() : json{{"name", name}};
       waiting_for_reply = true;

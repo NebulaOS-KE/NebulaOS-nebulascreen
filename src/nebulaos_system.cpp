@@ -270,14 +270,17 @@ std::string updates_os_note(const std::string &system_info_text) {
       date = first.substr(open + 1, close - open - 1);
     }
   }
-  std::string text = "This list updates Klipper, Moonraker and Mainsail.\nNebulaOS itself";
+  // 1.0.6 (#27, WizardKnight): an instruction, not "is updated in" (read as
+  // if it had already happened right after Update all).
+  std::string text = "Update all apps updates only the apps in this list.\n"
+                     "To update NebulaOS itself";
   if (!build.empty() && build[0] == 'v') {
     // "NebulaOS v0.9.0  (93d55f9, 2026-10-18)"
     text += " (" + build + (date.empty() ? "" : ", build " + date) + ")";
   } else if (!build.empty() && build != "unknown") {
     text += " (build " + build + (date.empty() ? "" : ", " + date) + ")";
   }
-  return text + " is updated in System image.";
+  return text + ", tap System image.";
 }
 
 std::string boot_logo_error_text(const std::string &message) {

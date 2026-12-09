@@ -135,14 +135,14 @@ TEST(BootLogo, power_on_result) {
 
 TEST(Updates, os_note) {
   ASSERT_EQ(updates_os_note("NebulaOS 701a888  (2026-10-15), slot B\nKernel 6.6"),
-            std::string("This list updates Klipper, Moonraker and Mainsail.\n"
-                        "NebulaOS itself (build 701a888, 2026-10-15) is updated in System image."));
+            std::string("Update all apps updates only the apps in this list.\n"
+                        "To update NebulaOS itself (build 701a888, 2026-10-15), tap System image."));
   ASSERT_EQ(updates_os_note("NebulaOS v0.9.0  (93d55f9, 2026-10-18), slot B\nKernel 6.6"),
-            std::string("This list updates Klipper, Moonraker and Mainsail.\n"
-                        "NebulaOS itself (v0.9.0, build 93d55f9, 2026-10-18) is updated in System image."));
+            std::string("Update all apps updates only the apps in this list.\n"
+                        "To update NebulaOS itself (v0.9.0, build 93d55f9, 2026-10-18), tap System image."));
   ASSERT_EQ(updates_os_note("System information unavailable."),
-            std::string("This list updates Klipper, Moonraker and Mainsail.\n"
-                        "NebulaOS itself is updated in System image."));
+            std::string("Update all apps updates only the apps in this list.\n"
+                        "To update NebulaOS itself, tap System image."));
 }
 
 TEST(BootLogo, jpeg_listed_and_plain_errors) {
