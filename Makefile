@@ -65,10 +65,14 @@ endif
 
 OBJEXT 			?= .o
 
-AOBJS 			= $(ASRCS:.S=$(OBJEXT))
-COBJS 			= $(CSRCS:.c=$(OBJEXT))
+# Sorted (1.0.6): $(wildcard) and LVGL's own $(shell find ...) list files in
+# directory order, which differs between machines - and so did the link order
+# and the binary (1.0.4 and 1.0.5 on GitHub vs locally differ only there).
+# No source is listed twice, so sorting only fixes the order.
+AOBJS 			= $(sort $(ASRCS:.S=$(OBJEXT)))
+COBJS 			= $(sort $(CSRCS:.c=$(OBJEXT)))
 
-MAINOBJ 		= $(MAINSRC:.cpp=$(OBJEXT))
+MAINOBJ 		= $(sort $(MAINSRC:.cpp=$(OBJEXT)))
 DEPS                    = $(addprefix $(BUILD_OBJ_DIR)/, $(patsubst %.o, %.d, $(MAINOBJ)))
 
 OBJS 			= $(AOBJS) $(COBJS) $(MAINOBJ)
