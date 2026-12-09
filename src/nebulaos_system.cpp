@@ -390,8 +390,8 @@ bool notice_waits_for_klipper(const SystemNotice &n) {
   return n.id == "mcu-unreachable";
 }
 
-// The level Debug/Verbose go back to (logs.status "default", 1.0.5):
-// Info in a release, Debug in a test build.
+// The level Verbose goes back to (logs.status "default", 1.0.5): Info in a
+// release, Debug in a test build.
 static std::string default_level_name(const json &r) {
   std::string d = str_at(r, "/default"_json_pointer);
   if (d == "warning") return "Warning";
@@ -400,22 +400,31 @@ static std::string default_level_name(const json &r) {
   return "Info";
 }
 
+// 1.0.6 (Tim): Debug stays on until it is switched off - the page says so
+// while it is on. Only Verbose (Moonraker's very large log) has an end time.
 std::string debug_note(const json &status_reply) {
   const json &r = result_of(status_reply);
   std::string back = default_level_name(r);
+  std::string level = str_at(r, "/level"_json_pointer);
   if (r.is_object() && r.contains("debug_until") && r["debug_until"].is_number()) {
     time_t t = (time_t)r["debug_until"].get<long>();
     struct tm tmv;
     char buf[32];
     gmtime_r(&t, &tmv);
     std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", &tmv);
-    return std::string("Detailed logging switches back to ") + back + " on " + buf + " (UTC).";
+    return std::string(level == "debug" ? "Debug" : "Verbose") + " switches back to " + back +
+           " on " + buf + " (UTC).";
   }
   if (back == "Debug")
     return "This test build logs at Debug. Verbose (also Moonraker's large log) "
            "switches back to Debug after 24 hours.";
-  return "Debug and Verbose switch back to " + back + " by themselves after 24 hours. "
-         "Verbose also keeps Moonraker's very large log: only when we ask for it.";
+  if (level == "debug")
+    return "Debug logging is on. It stays on until you set the log level back to " + back + ".";
+  if (level == "verbose")
+    return "Verbose switches back to " + back + " by itself after 24 hours.";
+  return "Debug stays on until you switch it back. Verbose also keeps Moonraker's very "
+         "large log - only when we ask for it - and switches back to " + back +
+         " after 24 hours.";
 }
 
 static double num_at(const json &j, const char *key) {

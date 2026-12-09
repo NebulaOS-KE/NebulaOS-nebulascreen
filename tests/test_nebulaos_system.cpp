@@ -256,10 +256,15 @@ TEST(Notices, from_info) {
 }
 
 TEST(Report, debug_note) {
-  ASSERT_TRUE(debug_note(json::parse(R"({"result":{"level":"debug","debug_until":1792186400}})")).find("2026-10-16") != std::string::npos);
+  ASSERT_TRUE(debug_note(json::parse(R"({"result":{"level":"verbose","debug_until":1792186400}})")).find("Verbose switches back to Info on 2026-10-16") != std::string::npos);
   ASSERT_TRUE(debug_note(json::parse(R"({"result":{"level":"info"}})")).find("24 hours") != std::string::npos);
   // 1.0.5: back to the image's default; a test build's default is Debug
   ASSERT_TRUE(debug_note(json::parse(R"({"result":{"level":"info"}})")).find("back to Info") != std::string::npos);
+  // 1.0.6: Debug stays on until it is switched off, and the page says it is on
+  ASSERT_TRUE(debug_note(json::parse(R"({"result":{"level":"info"}})")).find("Debug stays on until you switch it back") != std::string::npos);
+  ASSERT_EQ(debug_note(json::parse(R"({"result":{"level":"debug","default":"info"}})")),
+            std::string("Debug logging is on. It stays on until you set the log level back to Info."));
+  ASSERT_TRUE(debug_note(json::parse(R"({"result":{"level":"verbose"}})")).find("Verbose switches back to Info by itself after 24 hours") != std::string::npos);
   ASSERT_TRUE(debug_note(json::parse(R"({"result":{"level":"verbose","default":"debug","debug_until":1792186400}})")).find("back to Debug on 2026-10-16") != std::string::npos);
   ASSERT_TRUE(debug_note(json::parse(R"({"result":{"level":"debug","default":"debug"}})")).find("test build logs at Debug") != std::string::npos);
   ASSERT_TRUE(debug_note(json()).find("Moonraker") != std::string::npos);
