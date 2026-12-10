@@ -666,7 +666,7 @@ storage, and the CPU speed switch. Buttons and switch:
 | **Logs** | Read log files on the screen, including the Wi-Fi lines of `system.log`. |
 | **Restart GUI** | Restarts NebulaScreen only. Klipper keeps running. |
 | **Reboot** / **Shut down** | Ask first. After shutting down, switch the printer off at the power switch. |
-| **CPU at 1200 MHz** | Off = 912 MHz, the default and recommended. On = 1200 MHz, Creality's stock speed: on some printers it causes wrong calculations and print errors. Asks first, then restarts the printer; refused while printing. The line under the switch shows the speed the CPU runs at. If the printer restarts within 2 minutes of switching to 1200 MHz, it goes back to 912 MHz by itself and says so on the screen. Only on the touchscreen (not in Mainsail). |
+| **CPU at 1200 MHz** | Off = 912 MHz, the default and recommended. On = 1200 MHz, Creality's stock speed: on some printers it causes wrong calculations and print errors. Asks first, then restarts the printer; refused while printing. The line under the switch shows the speed the CPU runs at. If the printer freezes or crashes within 2 minutes of starting at 1200 MHz, it goes back to 912 MHz by itself and says so on the screen; a single power cut does not count (a second one in a row does). Only on the touchscreen (not in Mainsail). |
 
 ### Updates
 

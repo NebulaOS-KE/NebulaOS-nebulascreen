@@ -36,6 +36,8 @@ struct PrintStartSwitchView {
   bool present = false;   // Klipper has the switch (firmware with the feature)
   bool on = false;
   bool enabled = false;   // can be flipped now: present and Klipper ready
+  bool absent = false;    // Klipper is ready and has no such switch (older
+                          // firmware): the screen hides it (1.0.6)
 };
 
 // From the subscribed printer state (the "printer_state" object: keys

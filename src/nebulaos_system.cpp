@@ -426,7 +426,9 @@ std::string debug_note(const json &status_reply) {
     return "Debug logging is on. It stays on until you set the log level back to " + back + ".";
   if (level == "verbose")
     return "Verbose switches back to " + back + " by itself after 24 hours.";
-  return "Debug stays on until you switch it back. Verbose also keeps Moonraker's very "
+  // Neutral on purpose: a 1.0.6 screen can run on 1.0.5 firmware (Mainsail
+  // "Update all apps"), where Debug still ends after 24 hours.
+  return "Debug logs more detail for a problem report. Verbose also keeps Moonraker's very "
          "large log - only when we ask for it - and switches back to " + back +
          " after 24 hours.";
 }

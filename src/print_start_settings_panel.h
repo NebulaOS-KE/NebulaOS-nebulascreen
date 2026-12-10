@@ -41,6 +41,9 @@ class PrintStartSettingsPanel : public NotifyConsumer {
   lv_obj_t *body;   // set by SettingsUi::page() while cont is built
   lv_obj_t *cont;
   std::vector<lv_obj_t *> switches;   // print_start_switches() order
+  // per switch: its row, hint and the divider above it - hidden together
+  // when the firmware has no such switch (1.0.6)
+  std::vector<std::vector<lv_obj_t *>> parts;
   ButtonContainer back_btn;
 #ifdef SIMULATOR
   json sim_override;     // sim_state(): used instead of State

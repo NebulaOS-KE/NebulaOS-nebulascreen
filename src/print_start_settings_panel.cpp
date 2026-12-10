@@ -22,17 +22,22 @@ PrintStartSettingsPanel::PrintStartSettingsPanel(KWebSocketClient &c, std::mutex
   lv_obj_t *col = SettingsUi::column(body, 74);
   bool first = true;
   for (auto &s : print_start_switches()) {
+    std::vector<lv_obj_t *> own;
     if (!first) {
       SettingsUi::divider(col);
+      own.push_back(lv_obj_get_child(col, -1));
     }
     first = false;
-    lv_obj_t *sw = lv_switch_create(SettingsUi::row(col, s.title));
+    lv_obj_t *r = SettingsUi::row(col, s.title);
+    own.push_back(r);
+    lv_obj_t *sw = lv_switch_create(r);
     lv_obj_align(sw, LV_ALIGN_RIGHT_MID, 0, 0);
     lv_obj_add_state(sw, LV_STATE_DISABLED);   // until Klipper's value is known
     lv_obj_add_event_cb(sw, &PrintStartSettingsPanel::_handle_callback,
                         LV_EVENT_VALUE_CHANGED, this);
     switches.push_back(sw);
-    SettingsUi::hint(col, s.hint);
+    own.push_back(SettingsUi::hint(col, s.hint));
+    parts.push_back(own);
   }
   SettingsUi::divider(col);
   SettingsUi::hint(col, "The same switches as in Mainsail. Changes apply from the next print. "
@@ -102,6 +107,15 @@ void PrintStartSettingsPanel::refresh(const json &printer_state) {
       lv_obj_add_state(switches[i], LV_STATE_CHECKED);
     } else {
       lv_obj_clear_state(switches[i], LV_STATE_CHECKED);
+    }
+    // 1.0.6: a switch the firmware does not have (precise mesh on 1.0.5)
+    // is hidden, not shown greyed out.
+    for (lv_obj_t *o : parts[i]) {
+      if (v.absent) {
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+      } else {
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+      }
     }
     if (v.present && v.enabled) {
       lv_obj_clear_state(switches[i], LV_STATE_DISABLED);

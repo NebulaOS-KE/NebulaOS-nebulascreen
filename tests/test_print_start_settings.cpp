@@ -45,9 +45,20 @@ TEST(PrintStartSettings, missing_switch_is_off_and_disabled) {
   ASSERT_FALSE(v.present);
   ASSERT_FALSE(v.on);
   ASSERT_FALSE(v.enabled);
+  ASSERT_TRUE(v.absent);   // Klipper ready without it: older firmware, hidden
   ASSERT_FALSE(print_start_switch_view(json(), "Precise_Bed_Mesh").present);
+  ASSERT_FALSE(print_start_switch_view(json(), "Precise_Bed_Mesh").absent);
   ASSERT_FALSE(print_start_switch_view(json::parse(R"({"output_pin Precise_Bed_Mesh": null})"),
                                        "Precise_Bed_Mesh").present);
+}
+
+TEST(PrintStartSettings, missing_while_klipper_starts_is_not_hidden) {
+  // not ready yet, or state unknown: the switch may still come - keep it
+  for (const char *s : {R"({"webhooks": {"state": "startup"}})", R"({"webhooks": {}})", "{}"}) {
+    auto v = print_start_switch_view(json::parse(s), "Precise_Bed_Mesh");
+    ASSERT_FALSE(v.absent);
+    ASSERT_FALSE(v.enabled);
+  }
 }
 
 TEST(PrintStartSettings, no_webhooks_counts_as_ready) {
