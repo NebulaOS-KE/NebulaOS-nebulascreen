@@ -63,6 +63,17 @@ SystemPanel::SystemPanel(KWebSocketClient &c, std::mutex &lock)
     lv_obj_set_height(b, 34);
   }
 
+  // 1.0.6: CPU speed. Off = 912 MHz (default, recommended), on = 1200 MHz
+  // (Creality's stock speed). A change asks first and restarts the printer.
+  // Hidden until the system reports it (machine.nebulaos.info "cpu").
+  cpu_row = SettingsUi::row(left, "CPU at 1200 MHz");
+  cpu_sw = lv_switch_create(cpu_row);
+  lv_obj_align(cpu_sw, LV_ALIGN_RIGHT_MID, 0, 0);
+  lv_obj_add_event_cb(cpu_sw, &SystemPanel::_handle_callback, LV_EVENT_VALUE_CHANGED, this);
+  cpu_hint = SettingsUi::hint(left, "");
+  lv_obj_add_flag(cpu_row, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(cpu_hint, LV_OBJ_FLAG_HIDDEN);
+
   logs_btn = SettingsUi::icon_button(right, &logs_img, "Logs", &SystemPanel::_handle_callback, this);
   restart_gui_btn = SettingsUi::icon_button(right, &refresh_img, "Restart GUI",
                                             &SystemPanel::_handle_callback, this);
@@ -125,6 +136,64 @@ void SystemPanel::show_info(const json &reply) {
   } else {
     lv_obj_remove_local_style_prop(info_label, LV_STYLE_TEXT_COLOR, 0);
   }
+  cpu = cpu_speed(reply);
+  show_cpu();
+}
+
+// LVGL lock held by the caller. The switch always shows the stored choice; a
+// change only shows after the restart.
+void SystemPanel::show_cpu() {
+  if (!cpu.available) {
+    lv_obj_add_flag(cpu_row, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(cpu_hint, LV_OBJ_FLAG_HIDDEN);
+    return;
+  }
+  lv_obj_clear_flag(cpu_row, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(cpu_hint, LV_OBJ_FLAG_HIDDEN);
+  if (cpu.setting == 1200) {
+    lv_obj_add_state(cpu_sw, LV_STATE_CHECKED);
+  } else {
+    lv_obj_clear_state(cpu_sw, LV_STATE_CHECKED);
+  }
+  lv_label_set_text(cpu_hint, cpu_speed_hint(cpu).c_str());
+}
+
+// LVGL thread. The switch snaps back at once; the change happens only when
+// confirmed (and then restarts the printer).
+void SystemPanel::cpu_switched() {
+  int target = lv_obj_has_state(cpu_sw, LV_STATE_CHECKED) ? 1200 : 912;
+  show_cpu();
+  if (target == cpu.setting || SettingsUi::refuse_if_printing()) {
+    return;
+  }
+  auto c = cpu_speed_confirm(target);
+  SettingsUi::confirm(c.title.c_str(), c.text.c_str(), c.button.c_str(),
+                      c.danger ? SettingsUi::Tone::Danger : SettingsUi::Tone::Normal,
+                      [this, target]() { set_cpu_speed(target); });
+}
+
+// As the Reset page's slot switch: "Restarting..." only once NebulaOS has
+// accepted; a refusal gets the refusal popup, any other error a notice
+// (NebulaOS undoes the change itself when the reboot cannot be started).
+void SystemPanel::set_cpu_speed(int mhz) {
+  if (SettingsUi::refuse_if_printing()) {   // a print may have started meanwhile
+    return;
+  }
+  ws.send_jsonrpc(CPU_SPEED_METHOD, json{{"mhz", mhz}}, [this, mhz](json &reply) {
+    auto err = jsonrpc_error_message(reply);
+    std::lock_guard<std::mutex> lock(lv_lock);
+    if (err.empty()) {
+      KUtils::notify_toast("Restarting at " + std::to_string(mhz) + " MHz...", 5000);
+      return;
+    }
+    spdlog::warn("system panel: CPU speed {} failed: {}", mhz, err);
+    if (SettingsUi::show_if_refused(reply)) {
+      return;
+    }
+    auto pos = err.find(": ");
+    std::string text = pos == std::string::npos ? err : err.substr(pos + 2);
+    SettingsUi::notice("CPU speed: not changed", (text + "\n\nNothing was changed.").c_str());
+  });
 }
 
 #ifdef SIMULATOR
@@ -132,7 +201,19 @@ void SystemPanel::sim_fill() {
   show_info(json::parse(R"({"result":{"build":{"available":true,"build_date":"2026-10-11T02:43:29Z",
     "firmware_head":"df415dc0000000000000000000000000000000000"},"slot":"B","hostname":"nebulaos",
     "kernel":{"release":"6.6.157-rt79"},"storage":{"free_bytes":1766465536,"total_bytes":6314295296,
-    "read_only":false,"boot_check":{"result":"CLEAN"}}}})"));
+    "read_only":false,"boot_check":{"result":"CLEAN"}},
+    "cpu":{"setting":912,"running_mhz":912,"default":912,"choices":[912,1200]}}})"));
+}
+
+// The CPU speed question as a tap on the switch would show it.
+void SystemPanel::sim_tap_cpu(bool on) {
+  if (on) {
+    lv_obj_add_state(cpu_sw, LV_STATE_CHECKED);
+  } else {
+    cpu.setting = 1200;
+    lv_obj_clear_state(cpu_sw, LV_STATE_CHECKED);
+  }
+  cpu_switched();
 }
 #endif
 
@@ -175,6 +256,10 @@ void SystemPanel::handle_callback(lv_event_t *e) {
   lv_event_code_t code = lv_event_get_code(e);
   lv_obj_t *obj = lv_event_get_current_target(e);
 
+  if (code == LV_EVENT_VALUE_CHANGED && obj == cpu_sw) {
+    cpu_switched();
+    return;
+  }
   if (code != LV_EVENT_CLICKED) {
     return;
   }

@@ -372,3 +372,50 @@ TEST(BootLogo, import_has_no_power_on_message) {
 int main() {
   return minitest::run_all("nebulaos_system") > 0 ? 1 : 0;
 }
+
+// 1.0.6 CPU speed (Settings > System): machine.nebulaos.info "cpu".
+TEST(CpuSpeed, from_info) {
+  auto c = cpu_speed(info_reply());          // an older system: no "cpu"
+  ASSERT_FALSE(c.available);
+  json j = info_reply();
+  j["result"]["cpu"] = {{"setting", 912}, {"running_mhz", 912}, {"default", 912},
+                        {"choices", {912, 1200}}};
+  c = cpu_speed(j);
+  ASSERT_TRUE(c.available);
+  ASSERT_EQ(c.setting, 912);
+  ASSERT_EQ(c.running, 912);
+  ASSERT_EQ(cpu_speed_hint(c), std::string("Off: 912 MHz, recommended. Running at 912 MHz."));
+  j["result"]["cpu"]["setting"] = 1200;
+  j["result"]["cpu"]["running_mhz"] = 1200;
+  c = cpu_speed(j);
+  ASSERT_EQ(c.setting, 1200);
+  ASSERT_EQ(cpu_speed_hint(c), std::string("Off: 912 MHz, recommended. Running at 1200 MHz."));
+  // the kernel refused 1200 at boot: say so
+  j["result"]["cpu"]["running_mhz"] = 912;
+  ASSERT_EQ(cpu_speed_hint(cpu_speed(j)),
+            std::string("Off: 912 MHz, recommended. Set to 1200 MHz, running at 912 MHz."));
+  // unknown clock (no kernel interface): only the recommendation
+  j["result"]["cpu"]["running_mhz"] = nullptr;
+  ASSERT_EQ(cpu_speed_hint(cpu_speed(j)), std::string("Off: 912 MHz, recommended."));
+  // anything but 1200 is the default
+  j["result"]["cpu"]["setting"] = "1200";
+  ASSERT_EQ(cpu_speed(j).setting, 912);
+  j["result"]["cpu"]["setting"] = 1000;
+  ASSERT_EQ(cpu_speed(j).setting, 912);
+  j["result"]["cpu"] = "x";
+  ASSERT_FALSE(cpu_speed(j).available);
+  ASSERT_FALSE(cpu_speed({{"error", {{"code", 404}, {"message", "Not Found"}}}}).available);
+}
+
+TEST(CpuSpeed, confirm) {
+  auto up = cpu_speed_confirm(1200);
+  ASSERT_TRUE(up.danger);
+  ASSERT_EQ(up.button, std::string("Yes, restart"));
+  ASSERT_TRUE(up.text.find("wrong calculations") != std::string::npos);
+  ASSERT_TRUE(up.text.find("restarts now") != std::string::npos);
+  auto down = cpu_speed_confirm(912);
+  ASSERT_FALSE(down.danger);
+  ASSERT_EQ(down.button, std::string("Restart"));
+  ASSERT_TRUE(down.text.find("912 MHz, the recommended speed") != std::string::npos);
+  ASSERT_EQ(std::string(CPU_SPEED_METHOD), std::string("machine.nebulaos.system.cpu_speed"));
+}

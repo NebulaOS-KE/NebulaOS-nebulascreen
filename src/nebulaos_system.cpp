@@ -32,6 +32,7 @@ const char *const BOOT_DISPLAY_DELETE_METHOD = "machine.nebulaos.boot_display.de
 const char *const CLEAN_RESET_METHOD = "machine.nebulaos.system.clean_reset";
 const char *const SWAP_SLOT_METHOD = "machine.nebulaos.system.swap_slot";
 const char *const ACK_CLEAN_RESET_METHOD = "machine.nebulaos.system.ack_clean_reset";
+const char *const CPU_SPEED_METHOD = "machine.nebulaos.system.cpu_speed";
 const char *const AFTER_RESET_TITLE = "NebulaOS was reset";
 const char *const AFTER_RESET_TEXT =
   "Everything is back to how NebulaOS ships it, including Wi-Fi.\n\n"
@@ -643,4 +644,51 @@ StatsText stats_text(const json &reply) {
 
 std::string mcu_running_version(const json &objects_reply) {
   return str_at(result_of(objects_reply), "/status/mcu/mcu_version"_json_pointer);
+}
+
+CpuSpeed cpu_speed(const json &info_reply) {
+  CpuSpeed c;
+  const json &r = result_of(info_reply);
+  if (!r.is_object() || !r.contains("cpu") || !r["cpu"].is_object()) {
+    return c;
+  }
+  const json &cpu = r["cpu"];
+  c.available = true;
+  if (cpu.contains("setting") && cpu["setting"].is_number_integer() &&
+      cpu["setting"].get<int>() == 1200) {
+    c.setting = 1200;
+  }
+  if (cpu.contains("running_mhz") && cpu["running_mhz"].is_number_integer() &&
+      cpu["running_mhz"].get<int>() > 0) {
+    c.running = cpu["running_mhz"].get<int>();
+  }
+  return c;
+}
+
+std::string cpu_speed_hint(const CpuSpeed &c) {
+  std::string text = "Off: 912 MHz, recommended.";
+  if (c.running > 0 && c.running != c.setting) {
+    text += " Set to " + std::to_string(c.setting) + " MHz, running at " +
+            std::to_string(c.running) + " MHz.";
+  } else if (c.running > 0) {
+    text += " Running at " + std::to_string(c.running) + " MHz.";
+  }
+  return text;
+}
+
+CpuSpeedConfirm cpu_speed_confirm(int target_mhz) {
+  CpuSpeedConfirm c;
+  if (target_mhz == 1200) {
+    c.title = "CPU at 1200 MHz";
+    c.text = "1200 MHz is the stock Creality speed. On some printers it causes wrong "
+             "calculations and print errors - NebulaOS runs at 912 MHz for that reason.\n\n"
+             "Switch to 1200 MHz? The printer restarts now.";
+    c.button = "Yes, restart";
+    c.danger = true;
+  } else {
+    c.title = "CPU at 912 MHz";
+    c.text = "Back to 912 MHz, the recommended speed?\n\nThe printer restarts now.";
+    c.button = "Restart";
+  }
+  return c;
 }

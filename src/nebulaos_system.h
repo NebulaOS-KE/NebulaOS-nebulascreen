@@ -31,6 +31,29 @@ extern const char *const BOOT_DISPLAY_DELETE_METHOD;  // machine.nebulaos.boot_d
 extern const char *const CLEAN_RESET_METHOD;          // machine.nebulaos.system.clean_reset
 extern const char *const SWAP_SLOT_METHOD;            // machine.nebulaos.system.swap_slot
 extern const char *const ACK_CLEAN_RESET_METHOD;      // machine.nebulaos.system.ack_clean_reset
+// 1.0.6 CPU speed {"mhz": 912|1200}: refused while printing; a change reboots
+// at once (NebulaOS applies 1200 MHz early in boot) and is undone when the
+// reboot cannot be started; the same value changes nothing.
+extern const char *const CPU_SPEED_METHOD;            // machine.nebulaos.system.cpu_speed
+
+// 1.0.6 Settings > System > CPU speed: 912 MHz (default, recommended) or
+// 1200 MHz (Creality's stock speed). From machine.nebulaos.info "cpu".
+struct CpuSpeed {
+  bool available = false;  // the system reports it (NebulaOS 1.0.6 and later)
+  int setting = 912;       // the stored choice
+  int running = 0;         // the clock now in MHz, 0 = unknown
+};
+CpuSpeed cpu_speed(const json &info_reply);
+// The line under the switch.
+std::string cpu_speed_hint(const CpuSpeed &c);
+// The question before a change to `target_mhz`.
+struct CpuSpeedConfirm {
+  std::string title;
+  std::string text;
+  std::string button;
+  bool danger = false;
+};
+CpuSpeedConfirm cpu_speed_confirm(int target_mhz);
 
 struct SystemInfo {
   bool ok = false;

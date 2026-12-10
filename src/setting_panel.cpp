@@ -138,6 +138,11 @@ void SettingPanel::sim_tour(const char *dir, lv_obj_t *home) {
     {"10-swap-confirm", [this, close_dialogs]() { close_dialogs(); reset_panel.sim_tap(3); }},
     {"11-reboot-confirm", [this, close_dialogs]() {
       close_dialogs(); system_panel.foreground(); system_panel.sim_fill(); system_panel.sim_tap_reboot(); }},
+    // 1.0.6: CPU speed, both questions
+    {"11a-cpu-1200-confirm", [this, close_dialogs]() {
+      close_dialogs(); system_panel.foreground(); system_panel.sim_fill(); system_panel.sim_tap_cpu(true); }},
+    {"11b-cpu-912-confirm", [this, close_dialogs]() {
+      close_dialogs(); system_panel.foreground(); system_panel.sim_fill(); system_panel.sim_tap_cpu(false); }},
     // Run 4: printer name and MCU firmware.
     {"12-hostname", [this, close_dialogs]() {
       close_dialogs(); connections_panel.foreground(); connections_panel.sim_fill();
